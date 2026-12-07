@@ -1,0 +1,36 @@
+services:
+  cert-watch:
+    build: ./app
+    image: cert-watch:latest
+    restart: unless-stopped
+    environment:
+      WEBHOOK_URL: ${WEBHOOK_URL:-}
+      WEBHOOK_FORMAT: ${WEBHOOK_FORMAT:-}
+      MESSAGE_LANGUAGE: ${MESSAGE_LANGUAGE:-}
+      DISCORD_MENTION_ROLES: ${DISCORD_MENTION_ROLES:-}
+      DISCORD_MENTION_USERS: ${DISCORD_MENTION_USERS:-}
+      DISCORD_MENTION_EVERYONE: ${DISCORD_MENTION_EVERYONE:-}
+      DISCORD_MENTION_ON: ${DISCORD_MENTION_ON:-}
+      ALERT_DAYS: ${ALERT_DAYS:-}
+      REPEAT_HOURS: ${REPEAT_HOURS:-}
+      CHECK_EVERY_HOURS: ${CHECK_EVERY_HOURS:-}
+      SERVED_HOSTS: ${SERVED_HOSTS:-}
+      IGNORE: ${IGNORE:-}
+      SERVER_NAME: ${SERVER_NAME:-}
+    network_mode: host
+    volumes:
+      - ${CERT_DIR:-/etc/letsencrypt}:/etc/letsencrypt:ro
+      - cert-watch-data:/data
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "1m"
+        max-file: "3"
+
+volumes:
+  cert-watch-data:

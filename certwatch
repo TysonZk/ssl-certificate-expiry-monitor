@@ -1,0 +1,51 @@
+#!/bin/bash
+set -uo pipefail
+
+DIR=$(dirname "$(readlink -f "$0")")
+cd "$DIR" || exit 1
+
+usage() {
+    cat <<'EOF'
+Usage: certwatch <command>
+
+  config        edit .env, validate and apply
+  check         show the current configuration
+  test          send a test message
+  list          list certificates and expiry dates
+  preview       show pending alerts without sending them
+  now           run a check now
+  logs          follow the logs
+  status        show the container status
+  update        rebuild and restart
+  stop          stop the container
+  renew [...]   renew certificates through Cloudflare (certwatch renew --help)
+EOF
+}
+
+app() { docker compose --progress quiet run --rm -T cert-watch "$@" </dev/null; }
+
+case "${1:-help}" in
+    config)
+        "${EDITOR:-nano}" .env
+        if app --check-config; then
+            docker compose --progress quiet up -d
+            echo
+            echo "Configuration applied."
+        else
+            echo "Configuration not applied." >&2
+            exit 1
+        fi
+        ;;
+    check)   app --check-config ;;
+    test)    app --test ;;
+    list)    app --list ;;
+    preview) app --dry-run ;;
+    now)     docker compose restart ;;
+    logs)    docker compose logs -f --tail 50 --no-log-prefix ;;
+    status)  docker compose ps ;;
+    update)  docker compose build && docker compose up -d ;;
+    stop)    docker compose down ;;
+    renew)   shift; exec "$DIR/scripts/renew.sh" "$@" ;;
+    help|-h|--help) usage ;;
+    *) echo "Unknown command: $1" >&2; usage >&2; exit 2 ;;
+esac
