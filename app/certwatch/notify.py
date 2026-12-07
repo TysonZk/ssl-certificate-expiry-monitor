@@ -26,6 +26,8 @@ TEXT = {
         "test_title": "cert-watch test on {server}",
         "test_ok": "The webhook works.",
         "test_mentions": "Mentions above will be used for: {kinds}.",
+        "kinds": {"expired": "expired", "expiring": "expiring soon",
+                  "error": "failed check", "renewed": "renewed"},
     },
     "fr": {
         "date": "%d/%m/%Y %H:%M UTC",
@@ -42,6 +44,8 @@ TEXT = {
         "test_title": "Test cert-watch sur {server}",
         "test_ok": "Le webhook fonctionne.",
         "test_mentions": "Les mentions ci-dessus seront utilisées pour : {kinds}.",
+        "kinds": {"expired": "expiré", "expiring": "bientôt expiré",
+                  "error": "erreur", "renewed": "renouvelé"},
     },
 }
 
@@ -198,7 +202,8 @@ def test_messages(cfg, now):
     t = TEXT[cfg.language]
     lines = [f"{ICONS['test']} {t['test_ok']}"]
     if cfg.mentions_enabled:
-        lines.append(t["test_mentions"].format(kinds=", ".join(sorted(cfg.mention_on))))
+        kinds = sorted(cfg.mention_on, key=SEVERITY.get)
+        lines.append(t["test_mentions"].format(kinds=", ".join(t["kinds"][k] for k in kinds)))
     title = t["test_title"].format(server=cfg.server_name)
     return build(cfg, "test", title, lines, now, mention=cfg.mentions_enabled)
 
